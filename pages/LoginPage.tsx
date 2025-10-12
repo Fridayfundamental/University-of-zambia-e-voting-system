@@ -1,41 +1,114 @@
+
 import React, { useState, FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+// Fix: Use namespace import for react-router-dom to handle potential module resolution issues.
+import * as ReactRouterDOM from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { UserIcon, LockIcon } from '../components/icons';
 
 const LoginPage: React.FC = () => {
+  const [isVoterLogin, setIsVoterLogin] = useState(true);
+  const { login, voterLogin, loading } = useAuth();
+  const navigate = ReactRouterDOM.useNavigate();
+  const location = ReactRouterDOM.useLocation();
+
+  // Voter state
+  const [studentId, setStudentId] = useState('');
+  const [passcode, setPasscode] = useState('');
+
+  // Admin state
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  
   const [error, setError] = useState('');
-  const { login } = useAuth();
-  const navigate = useNavigate();
 
-  const handleSubmit = async (e: FormEvent) => {
+  const handleVoterSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setError('');
+    try {
+      const user = await voterLogin(studentId, passcode);
+      if (user && user.electionId) {
+        // Redirect directly to the vote page for the specific election
+        navigate(`/student/vote/${user.electionId}`);
+      } else {
+        // This case might happen if voterLogin succeeds but doesn't return electionId
+        setError('Login successful, but could not find the election. Please contact an administrator.');
+      }
+    } catch (err) {
+      if (err instanceof Error) {
+        setError(err.message);
+      } else {
+        setError('An unknown error occurred during login.');
+      }
+    }
+  };
+
+  const handleAdminSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
     try {
       const user = await login(username, password);
       if (user) {
-        if (user.role === 'admin') {
-          navigate('/admin');
-        } else {
-          navigate('/student');
-        }
+        navigate('/admin');
       } else {
-        setError('Invalid username or password');
+        setError('Invalid admin username or password');
       }
     } catch (err) {
-      setError('An error occurred during login.');
+      if (err instanceof Error) {
+        setError(err.message);
+      } else {
+        setError('An error occurred during login.');
+      }
     }
   };
 
-  return (
-    <div className="flex items-center justify-center min-h-screen bg-slate-100 dark:bg-slate-900">
-      <div className="w-full max-w-md p-8 space-y-8 bg-white dark:bg-slate-800 rounded-lg shadow-lg">
-        <h1 className="text-3xl font-bold text-center text-slate-900 dark:text-slate-50">
-          E-Voting System Login
-        </h1>
-        <form className="space-y-6" onSubmit={handleSubmit}>
+  const loginBgUrl = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEAYABgAAD/4QAiRXhpZgAATU0AKgAAAAgAAQESAAMAAAABAAEAAAAAAAD/2wBDAAIBAQIBAQICAgICAgICAwUDAwMDAwYEBAMFBwYHBwcGBwcICQsJCAgKCAcHCg0KCgsMDAwMBwkODw0MDgsMDAz/2wBDAQICAgMDAwYDAwYMCAcIDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAz/wAARCAEAAgADASEAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1VZXWFlaY2RlZmdoaWpzdHV2d3h5eoKDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uLj5OXm5+jp6vLz9PX29/j5+v/aAAwDAQACEQMRAD8A/v4ooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigA.../9k=";
+  const logoUrl = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASwAAACACAYAAAC6y21xAAAABGdBTUEAALGPC/xhBQAAACBjSFJNAAB6JgAAgIQAAPoAAACA6AAAdTAAAOpgAAA6mAAAF3CculE8AAAACXBIWXMAAA7EAAAOxAGVKw4bAAAAB3RJTUUH6AYbCB0tW95jQwAAZMBJREFUeNrtvUuSJMuS3UtKyciIiChjQEREBMRnZEREhJGRkZGSkv//6tT0fO/d2V1Vq6uqKvc858x37713d9fNXL/u6nfn/s7//d//wz/+4z9+9atf/fjHP/4gPj5+5zvf+e///u//yMjI8PA43//+9//whz98/PHHjxw5cvbs2TNnzpyamhoZGUlLS9u1a9cuXbp0/PjxdevWNTQ0NDU1JSQkLCwsJiYmKysrNTU1JSVl8uTJQ0NDExMTQ0NDS0tLaWlpV1dXbGxsa2trZ2dnb29vbm5uY2NjZ2fn2LFjs7Ozk5KSkpOTQ0JCVq9ePXbs2NGjR0+fPn3ixIlTp04dP378+PHjYWFhwcHBYWFh4eHhISEhYWBgICAgoLOzMygoKCgoiI+PT0hISExMjI+PT0xMTEhISEBAQHp6emxsbGxsbHp6enZ2dnJycmxsbHh4eFhYWFhYWFhYWGBgYFhYWHx8fExMTExMTFxcXGFhYXx8fGZmZmZmZmZmZmhoaGhoaGxsbGZmZmZmZmZmZmxsbGpqampqampqampqampqanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJycmpqanJycnJycmpqampqampqampqanJyanJ-";
+
+  const renderLoginForm = () => (
+    <div className="relative w-full max-w-md p-8 space-y-6 bg-white dark:bg-slate-800 rounded-lg shadow-2xl">
+      <div className="flex justify-center">
+        <img src={logoUrl} alt="University of Zambia Logo" className="h-20" />
+      </div>
+      <h1 className="text-2xl font-bold text-center text-slate-900 dark:text-slate-50">
+        {isVoterLogin ? 'Voter Login' : 'Admin Login'}
+      </h1>
+      
+      {isVoterLogin ? (
+        <form className="space-y-4" onSubmit={handleVoterSubmit}>
+          <div>
+            <label htmlFor="studentId" className="block text-sm font-medium text-slate-700 dark:text-slate-300">Voter ID (Student Number)</label>
+            <input
+              type="text"
+              id="studentId"
+              value={studentId}
+              onChange={(e) => setStudentId(e.target.value)}
+              placeholder="e.g., 202198765"
+              required
+              className="mt-1 w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50 dark:bg-slate-700"
+            />
+          </div>
+          <div>
+            <label htmlFor="passcode" className="block text-sm font-medium text-slate-700 dark:text-slate-300">Passcode</label>
+            <input
+              type="password"
+              id="passcode"
+              value={passcode}
+              onChange={(e) => setPasscode(e.target.value)}
+              placeholder="e.g., ABC-XYZ"
+              required
+              className="mt-1 w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50 dark:bg-slate-700"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full px-4 py-2 text-white bg-blue-600 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:bg-slate-400"
+          >
+            {loading ? 'Logging in...' : 'Vote Now'}
+          </button>
+        </form>
+      ) : (
+        <form className="space-y-6" onSubmit={handleAdminSubmit}>
           <div className="relative">
             <UserIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400" />
             <input
@@ -43,7 +116,7 @@ const LoginPage: React.FC = () => {
               id="username"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              placeholder="Username (admin or student)"
+              placeholder="Username (admin)"
               required
               className="w-full pl-10 pr-3 py-2 border border-slate-300 dark:border-slate-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50 dark:bg-slate-700"
             />
@@ -60,15 +133,39 @@ const LoginPage: React.FC = () => {
               className="w-full pl-10 pr-3 py-2 border border-slate-300 dark:border-slate-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50 dark:bg-slate-700"
             />
           </div>
-          {error && <p className="text-red-500 text-sm text-center">{error}</p>}
           <button
             type="submit"
-            className="w-full px-4 py-2 text-white bg-blue-600 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+            disabled={loading}
+            className="w-full px-4 py-2 text-white bg-blue-600 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:bg-slate-400"
           >
-            Log In
+            {loading ? 'Logging in...' : 'Log In'}
           </button>
         </form>
+      )}
+
+      {error && <p className="text-red-500 text-sm text-center mt-4">{error}</p>}
+      
+      <div className="text-center mt-4">
+        <button
+          onClick={() => {
+            setIsVoterLogin(!isVoterLogin);
+            setError('');
+          }}
+          className="text-sm text-blue-600 dark:text-blue-400 hover:underline"
+        >
+          {isVoterLogin ? 'Switch to Admin Login' : 'Switch to Voter Login'}
+        </button>
       </div>
+    </div>
+  );
+
+  return (
+    <div 
+        className="flex items-center justify-center min-h-screen bg-cover bg-center"
+        style={{ backgroundImage: `url(${loginBgUrl})` }}
+    >
+        <div className="absolute inset-0 bg-black bg-opacity-50"></div>
+        {renderLoginForm()}
     </div>
   );
 };

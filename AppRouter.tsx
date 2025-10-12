@@ -1,5 +1,7 @@
+
 import React from 'react';
-import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
+// Fix: Use namespace import for react-router-dom to handle potential module resolution issues.
+import * as ReactRouterDOM from 'react-router-dom';
 import { useAuth } from './hooks/useAuth';
 
 import LoginPage from './pages/LoginPage';
@@ -9,14 +11,24 @@ import VotePage from './pages/student/VotePage';
 import ProtectedRoute from './components/common/ProtectedRoute';
 import VoiceAssistant from './components/accessibility/VoiceAssistant';
 
+// This component handles the redirection for students after login.
+const StudentRedirect: React.FC = () => {
+    const { user } = useAuth();
+    if (user?.role === 'student' && user.electionId) {
+        return <ReactRouterDOM.Navigate to={`/student/vote/${user.electionId}`} replace />;
+    }
+    // Fallback to a generic student page if something goes wrong or for future use
+    return <StudentDashboard />;
+};
+
 const AppRouter: React.FC = () => {
   const { user } = useAuth();
   return (
-    <HashRouter>
-      <Routes>
-        <Route path="/login" element={<LoginPage />} />
+    <ReactRouterDOM.HashRouter>
+      <ReactRouterDOM.Routes>
+        <ReactRouterDOM.Route path="/login" element={<LoginPage />} />
         
-        <Route 
+        <ReactRouterDOM.Route 
           path="/admin/*" 
           element={
             <ProtectedRoute role="admin">
@@ -25,16 +37,16 @@ const AppRouter: React.FC = () => {
           } 
         />
         
-        <Route 
+        <ReactRouterDOM.Route 
           path="/student" 
           element={
             <ProtectedRoute role="student">
-              <StudentDashboard />
+              <StudentRedirect />
             </ProtectedRoute>
           } 
         />
 
-        <Route 
+        <ReactRouterDOM.Route 
           path="/student/vote/:electionId" 
           element={
             <ProtectedRoute role="student">
@@ -43,17 +55,17 @@ const AppRouter: React.FC = () => {
           } 
         />
 
-        <Route 
+        <ReactRouterDOM.Route 
           path="*" 
           element={
             user 
-              ? (user.role === 'admin' ? <Navigate to="/admin" /> : <Navigate to="/student" />)
-              : <Navigate to="/login" />
+              ? (user.role === 'admin' ? <ReactRouterDOM.Navigate to="/admin" /> : <ReactRouterDOM.Navigate to="/student" />)
+              : <ReactRouterDOM.Navigate to="/login" />
           } 
         />
-      </Routes>
+      </ReactRouterDOM.Routes>
       <VoiceAssistant />
-    </HashRouter>
+    </ReactRouterDOM.HashRouter>
   );
 };
 

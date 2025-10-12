@@ -1,12 +1,13 @@
+
 import React, { useEffect, useState } from 'react';
 import { api } from '../../services/api';
-import { Election, VoteResult } from '../../types';
+import { Election, PositionResult } from '../../types';
 import ResultsChart from '../../components/charts/ResultsChart';
 
 const ElectionResults: React.FC = () => {
   const [elections, setElections] = useState<Election[]>([]);
   const [selectedElectionId, setSelectedElectionId] = useState<string>('');
-  const [results, setResults] = useState<VoteResult[]>([]);
+  const [results, setResults] = useState<PositionResult[]>([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -67,7 +68,20 @@ const ElectionResults: React.FC = () => {
         {loading ? (
           <p>Loading results...</p>
         ) : results.length > 0 ? (
-          <ResultsChart results={results} />
+          <div className="space-y-10">
+            {results.map(positionResult => (
+              <div key={positionResult.positionId}>
+                <h2 className="text-2xl font-bold mb-4 text-slate-800 dark:text-slate-100">
+                  Results for: {positionResult.positionName}
+                </h2>
+                {positionResult.results.length > 0 && positionResult.results.some(r => r.voteCount > 0) ? (
+                  <ResultsChart results={positionResult.results} />
+                ) : (
+                  <p className="text-center h-64 flex items-center justify-center text-slate-500">No votes were cast for this position.</p>
+                )}
+              </div>
+            ))}
+          </div>
         ) : (
           <p className="text-center text-slate-500">
             {selectedElectionId ? 'No results found for this election.' : 'Please select an election to view results.'}

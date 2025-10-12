@@ -1,3 +1,4 @@
+
 import React, { createContext, useState, useContext, useMemo, useCallback, useEffect } from 'react';
 import { User } from '../types';
 import { api } from '../services/api';
@@ -6,6 +7,7 @@ interface AuthContextType {
   user: User | null;
   loading: boolean;
   login: (username: string, password: string) => Promise<User | null>;
+  voterLogin: (studentId: string, passcode: string) => Promise<User | null>;
   logout: () => void;
 }
 
@@ -26,11 +28,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const login = useCallback(async (username: string, password: string): Promise<User | null> => {
     setLoading(true);
     try {
+      // Admin-only login
       const loggedInUser = await api.login(username, password);
       if (loggedInUser) {
         setUser(loggedInUser);
         sessionStorage.setItem('user', JSON.stringify(loggedInUser));
         return loggedInUser;
+      }
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+  
+  const voterLogin = useCallback(async (studentId: string, passcode: string): Promise<User | null> => {
+    setLoading(true);
+    try {
+      const loggedInVoter = await api.authenticateVoter(studentId, passcode);
+      if (loggedInVoter) {
+        setUser(loggedInVoter);
+        sessionStorage.setItem('user', JSON.stringify(loggedInVoter));
+        return loggedInVoter;
       }
       return null;
     } finally {
@@ -43,7 +61,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     sessionStorage.removeItem('user');
   }, []);
 
-  const value = useMemo(() => ({ user, loading, login, logout }), [user, loading, login, logout]);
+  const value = useMemo(() => ({ user, loading, login, voterLogin, logout }), [user, loading, login, voterLogin, logout]);
 
   return (
     <AuthContext.Provider value={value}>

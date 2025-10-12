@@ -1,7 +1,9 @@
+
 import React, { useState, useEffect, useRef } from 'react';
 import { getGeminiResponse } from '../../services/geminiService';
 import { BotIcon, MicIcon, SendIcon, XIcon } from '../icons';
-import { useNavigate } from 'react-router-dom';
+// Fix: Use namespace import for react-router-dom to handle potential module resolution issues.
+import * as ReactRouterDOM from 'react-router-dom';
 import { api } from '../../services/api';
 
 // Fix: Add type definitions for Web Speech API to resolve TypeScript errors.
@@ -74,7 +76,7 @@ const VoiceAssistant: React.FC = () => {
   const [inputValue, setInputValue] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
   const recognitionRef = useRef<SpeechRecognition | null>(null);
-  const navigate = useNavigate();
+  const navigate = ReactRouterDOM.useNavigate();
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {

@@ -1,4 +1,5 @@
 {
   "name": "UniVote - University Online Voting System",
-  "description": "A secure and accessible online voting system for university elections. Features role-based access for admins and students, real-time results, and advanced accessibility options including a voice-controlled assistant."
+  "description": "A secure and accessible online voting system for university elections. Features role-based access for admins and students, real-time results, and advanced accessibility options including a voice-controlled assistant.",
+  "requestFramePermissions": []
 }
